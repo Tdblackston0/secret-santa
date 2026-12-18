@@ -37,17 +37,17 @@ Tap **+ Add an item** for another gift, or **−** to remove one.
 
 This is also on the site: tap **Help me add a link** at the top of your list.
 
-**1. Find the gift.** Open the Amazon or Target app, or their website. Go to the page for the thing you want.
+**1. Find the gift.** Open the Amazon app (or Target, or any store's website). Go to the page for the thing you want.
 
-<img src="screenshots/link-step-1.png" width="200" alt="A store page for a phone charger">
+<img src="screenshots/link-step-1.png" width="200" alt="An Amazon app page for a 140W USB C charger">
 
-**2. Tap Share.** It looks like a box with an arrow, or three connected dots. It's usually on the picture, or at the top or bottom of the screen.
+**2. Tap Share.** In the Amazon app, it's right under the picture, next to the heart ♡. It looks like a box with an arrow. In other apps it may look like three connected dots, at the top or bottom of the screen.
 
-<img src="screenshots/link-step-2.png" width="200" alt="The Share button on the store page, circled">
+<img src="screenshots/link-step-2.png" width="200" alt="The Amazon app with the Share button under the picture circled">
 
-**3. Tap Copy.** A menu opens. Tap **Copy**. It may say **Copy Link**.
+**3. Tap Copy.** A menu opens. Near the bottom, tap **Copy**. Its picture looks like a chain link. In other apps it may say **Copy Link**.
 
-<img src="screenshots/link-step-3.png" width="200" alt="The share menu with Copy circled">
+<img src="screenshots/link-step-3.png" width="200" alt="Amazon's share menu with Copy circled">
 
 **4. Paste it.** Come back to the Secret Santa page. Press and hold the **Link** box for a second, then tap **Paste**.
 
