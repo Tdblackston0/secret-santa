@@ -249,6 +249,25 @@ function toLink(text) {
   try { return new URL(tryThis).href; } catch { return null; }
 }
 function siteName(link) { try { return new URL(link).hostname.replace(/^www\./, ""); } catch { return link; } }
+/* ".../wool-blend-socks/p/123" becomes "Wool blend socks". Used when a store won't tell us the name.
+   Keep in step with titleFromLink_ in Code.gs. */
+function nameFromLink(link) {
+  let path; try { path = new URL(link).pathname; } catch { return ""; }
+  let best = [], bestReal = 0;
+  for (const part of path.split("/")) {
+    if (part.includes("=")) continue;  // tracking, like Amazon's "ref=pd_..."
+    let text = part; try { text = decodeURIComponent(part); } catch { /* use as is */ }
+    const words = text.replace(/\.(html?|php|aspx?)$/i, "").split(/[-_+\s]+/).filter(String);
+    while (words.length && /\d{4,}/.test(words[words.length - 1])) words.pop();  // item numbers
+    const real = words.filter(w => /^[a-z']{3,}$/i.test(w)).length;
+    if (real >= 2 && real * 2 >= words.length && real > bestReal) { best = words; bestReal = real; }
+  }
+  const s = best.join(" ");
+  if (!s) return "";
+  const name = s[0].toUpperCase() + s.slice(1);
+  return name.length <= 100 ? name : name.slice(0, 100).replace(/[\s,;:(-]+\S*$/, "") + "…";
+}
+const LOOKUP_WAIT = 8000;  // Some stores never answer the name lookup. Stop waiting after this.
 
 /* ----- passcode: always asked when the link is opened ----- */
 function ask() {
@@ -320,9 +339,12 @@ function edit(items) {
       const url = toLink(link.value);
       if (!url || url === looked || title.value.trim()) return;
       looked = url; note.hidden = false; note.textContent = "Finding the name…";
-      const job = api({ action: "title", passcode, name: me, link: url }).then(r => {
+      const slow = new Promise(r => setTimeout(() => r({ ok: false }), LOOKUP_WAIT));
+      const job = Promise.race([api({ action: "title", passcode, name: me, link: url }), slow]).then(r => {
         if (toLink(link.value) !== url || title.value.trim()) { note.hidden = true; return; }
-        if (r.ok && r.title) { title.value = r.title; note.hidden = true; changed(); }
+        // If the store blocked or ignored us, use the words in the link instead.
+        const name = (r.ok && r.title) || nameFromLink(url);
+        if (name) { title.value = name; note.hidden = true; changed(); }
         else note.textContent = "We couldn't find the name. Please type it above.";
       });
       work.lookups.add(job); job.finally(() => work.lookups.delete(job));
@@ -376,7 +398,7 @@ function edit(items) {
     done.disabled = true;
     // Give a name that's still being looked up a few seconds to arrive.
     [...box.children].forEach(c => c.lookUp());
-    if (work.lookups.size) { say("Finding the name…"); await Promise.race([Promise.all(work.lookups), new Promise(r => setTimeout(r, 6000))]); }
+    if (work.lookups.size) { say("Finding the name…"); await Promise.race([Promise.all(work.lookups), new Promise(r => setTimeout(r, LOOKUP_WAIT + 1000))]); }
     const ok = await work.save(); done.disabled = false;
     if (!ok) return;
     current = null; showAll(); scrollTo(0, 0); refresh();

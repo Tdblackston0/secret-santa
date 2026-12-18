@@ -148,17 +148,19 @@ function tidy_(raw, url) {
   return shorten_(s);
 }
 
-/** ".../wool-blend-socks/p/123" becomes "Wool blend socks". */
+/** ".../wool-blend-socks/p/123" becomes "Wool blend socks". Keep in step with nameFromLink in index.html. */
 function titleFromLink_(url) {
   const path = url.replace(/^https?:\/\/[^\/?#]+/i, '').split(/[?#]/)[0];
-  let best = [];
+  let best = [], bestReal = 0;
   path.split('/').forEach(function (part) {
+    if (part.indexOf('=') !== -1) return;  // tracking, like Amazon's "ref=pd_..."
     let text = part;
     try { text = decodeURIComponent(part); } catch (err) { /* use as is */ }
     const words = text.replace(/\.(html?|php|aspx?)$/i, '').split(/[-_+\s]+/).filter(String);
     while (words.length && /\d{4,}/.test(words[words.length - 1])) words.pop();  // item numbers
-    const real = words.filter(function (w) { return /^[a-z']{3,}$/i.test(w); });
-    if (real.length >= 2 && words.length > best.length) best = words;
+    // The part with the most real words wins, as long as most of it is words.
+    const real = words.filter(function (w) { return /^[a-z']{3,}$/i.test(w); }).length;
+    if (real >= 2 && real * 2 >= words.length && real > bestReal) { best = words; bestReal = real; }
   });
   if (!best.length) return '';
   const s = best.join(' ');
