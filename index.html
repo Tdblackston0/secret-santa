@@ -53,6 +53,10 @@ const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzI-z7cH2P0tu7spg1NK
   .status.bad { color: var(--berry); }
   .demo { background: #f3d9a4; color: #3c2a05; padding: 10px 16px; text-align: center; font-size: 1rem; }
 
+  footer { max-width: 600px; margin: -40px auto 0; padding: 0 16px 60px; }
+  .to-top { display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .to-top svg { width: 26px; height: 26px; stroke: currentColor; stroke-width: 3.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+
   /* ----- "Help me add a link" ----- */
   .help { margin-top: 16px; border: 2px solid var(--pine); border-radius: 12px; background: #fff; }
   .help summary { list-style: none; cursor: pointer; min-height: 56px; padding: 12px 16px; display: flex; align-items: center; gap: 12px; font-weight: 700; color: var(--pine); }
@@ -109,6 +113,9 @@ const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzI-z7cH2P0tu7spg1NK
   <p id="intro"></p>
 </header>
 <main id="main"></main>
+<footer id="foot" hidden>
+  <button type="button" class="quiet to-top" id="to-top"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 23V5M6 13l8-8 8 8"/></svg>Back to the top</button>
+</footer>
 
 <!-- Shown at the top of "My list" while editing. The phone pictures are drawings, so they're hidden from screen readers. -->
 <template id="help-tpl">
@@ -194,7 +201,12 @@ const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzI-z7cH2P0tu7spg1NK
 
 <script>
 const DEMO = !SCRIPT_URL, MAX_ITEMS = 30;
-const main = document.getElementById("main"), intro = document.getElementById("intro");
+const main = document.getElementById("main"), intro = document.getElementById("intro"), foot = document.getElementById("foot");
+// Goes back up smoothly, and moves keyboard focus to the top too.
+document.getElementById("to-top").onclick = () => {
+  scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  const h1 = document.querySelector("h1"); h1.tabIndex = -1; h1.focus({ preventScroll: true });
+};
 document.getElementById("demo").hidden = !DEMO;
 let me = null, passcode = "", lists = [], current = null;
 
@@ -240,7 +252,7 @@ function siteName(link) { try { return new URL(link).hostname.replace(/^www\./, 
 
 /* ----- passcode: always asked when the link is opened ----- */
 function ask() {
-  intro.textContent = "Type your passcode to see everyone's lists.";
+  intro.textContent = "Type your passcode to see everyone's lists."; foot.hidden = true;
   const code = el("input", { id: "code", inputMode: "numeric", autocomplete: "off", maxLength: 4 });
   const hint = el("p", { className: "empty", id: "hint", textContent: "It's your birthday: month, then day. July 4 is 0704." });
   code.setAttribute("aria-describedby", "hint");
@@ -268,7 +280,7 @@ function ask() {
 
 /* ----- everyone's lists, yours first ----- */
 function showAll() {
-  intro.textContent = "Hi, " + me + "! You can change your list and look at everyone else's.";
+  intro.textContent = "Hi, " + me + "! You can change your list and look at everyone else's."; foot.hidden = false;
   const sorted = [...lists].sort((a, b) => (b.name === me) - (a.name === me));
   main.replaceChildren(...sorted.map(({ name, items }) => {
     const mine = name === me;
@@ -290,7 +302,7 @@ async function refresh() {
 
 /* ----- editing one person's list ----- */
 function edit(items) {
-  intro.textContent = "Tap + to add an item. Tap − to remove one. Your list saves by itself.";
+  intro.textContent = "Tap + to add an item. Tap − to remove one. Your list saves by itself."; foot.hidden = false;
   const work = current = { lookups: new Set(), dirty: false, saving: null, timer: 0 };
   const box = el("div"), status = el("p", { className: "status" }); status.setAttribute("role", "status");
   const say = (t, bad) => { status.textContent = t; status.classList.toggle("bad", !!bad); };
