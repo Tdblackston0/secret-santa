@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Blackston Secret Santa</title>
+<script>
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzI-z7cH2P0tu7spg1NKw61xUC-budsSMdRjvOtwDHubos-YYMCWNXU4uAJgS1tPkoW/exec";
+</script>
+<style>
+  :root {
+    --ground: #dfe8e6; --paper: #fbfdfc; --ink: #14302b; --soft: #49615b;
+    --line: #9fb5af; --berry: #a3193a; --berry-deep: #7f102b; --pine: #1d4a41;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 20px/1.45 "Avenir Next", Avenir, "Segoe UI", Roboto, sans-serif; }
+  h1, h2 { font-family: Rockwell, "Roboto Slab", "Bookman Old Style", Georgia, serif; line-height: 1.12; margin: 0; text-wrap: balance; }
+  header { background: var(--pine); color: #f3f8f6; padding: 30px 20px; }
+  header > *, main { max-width: 600px; margin-inline: auto; }
+  h1 { font-size: clamp(2rem, 9vw, 2.9rem); }
+  header p { margin-block: 10px 0; color: #d3e3de; }
+  main { padding: 20px 16px 60px; }
+  .card { background: var(--paper); border-radius: 12px; padding: 22px 20px; margin-bottom: 18px; }
+  .card h2 { font-size: 1.7rem; }
+  .card ul { list-style: none; margin: 10px 0 0; padding: 0; }
+  .card li { padding: 12px 0; border-bottom: 1px solid #d5e0dd; overflow-wrap: anywhere; }
+  .card li a { color: var(--berry); font-weight: 600; text-underline-offset: 4px; display: block; }
+  .empty { color: var(--soft); margin: 10px 0 0; }
+  button { font: inherit; font-weight: 700; cursor: pointer; border-radius: 10px; min-height: 56px; padding: 10px 20px; border: 2px solid transparent; width: 100%; touch-action: manipulation; }
+  .main { background: var(--berry); color: #fff; }
+  .main:hover { background: var(--berry-deep); }
+  .quiet { background: #fff; color: var(--pine); border-color: var(--pine); }
+  .card > button { margin-top: 18px; }
+  button:disabled { opacity: .6; cursor: default; }
+  :focus-visible { outline: 4px solid #d98a1f; outline-offset: 2px; }
+  label { display: block; font-weight: 600; margin: 12px 0 4px; }
+  input { width: 100%; font: inherit; color: inherit; background: #fff; border: 2px solid var(--line); border-radius: 10px; padding: 12px; min-height: 56px; }
+  #code { font-size: 1.6rem; letter-spacing: .2em; }
+  .item { border: 2px solid var(--line); border-radius: 12px; padding: 14px; margin-top: 16px; background: #f2f7f5; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 700; }
+  .minus { width: 56px; padding: 0; background: var(--berry); color: #fff; border-radius: 50%; flex: none; }
+  .minus svg, .plus svg { width: 28px; height: 28px; stroke: currentColor; stroke-width: 4; stroke-linecap: round; }
+  .minus svg { display: block; margin: auto; }
+  .plus { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 16px; }
+  .undo { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
+  .undo button { width: auto; }
+  .bad { color: var(--berry); font-weight: 600; margin: 10px 0 0; }
+  .status { margin: 16px 0 0; min-height: 1.45em; font-weight: 600; color: var(--pine); }
+  .status.bad { color: var(--berry); }
+  .demo { background: #f3d9a4; color: #3c2a05; padding: 10px 16px; text-align: center; font-size: 1rem; }
+</style>
+</head>
+<body>
+<div class="demo" id="demo" hidden>Preview only. Any 4 digits work, and nothing is saved.</div>
+<header>
+  <h1>Blackston Secret Santa</h1>
+  <p id="intro"></p>
+</header>
+<main id="main"></main>
+
+<script>
+const DEMO = !SCRIPT_URL, MAX_ITEMS = 30;
+const main = document.getElementById("main"), intro = document.getElementById("intro");
+document.getElementById("demo").hidden = !DEMO;
+let me = null, passcode = "", lists = [], current = null;
+
+const demoLists = [
+  { name: "Mom", items: [{ title: "Example: warm slippers, size 8", link: "https://example.com" }, { title: "Example: cookbook", link: "" }] },
+  { name: "Dad", items: [] }, { name: "Everyone else", items: [{ title: "Example: board game", link: "" }] }
+];
+async function api(body, leaving) {
+  if (DEMO) {
+    if (body.action === "title") return { ok: true, title: "Example name from the link" };
+    if (body.action === "save") demoLists[0].items = body.items;
+    return { ok: true, me: "Mom", lists: structuredClone(demoLists) };
+  }
+  try {
+    // Sent as plain text because Apps Script can't answer a CORS preflight.
+    const r = await fetch(SCRIPT_URL, { method: "POST", body: JSON.stringify(body), keepalive: !!leaving });
+    return await r.json();
+  } catch {
+    return { ok: false, code: "network", message: "Can't connect. Check your internet and try again." };
+  }
+}
+
+/* textContent is used throughout, so nothing typed in can run as code. */
+function el(tag, props = {}, ...kids) {
+  const n = Object.assign(document.createElement(tag), props);
+  n.append(...kids); return n;
+}
+function icon(plus) {
+  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  s.setAttribute("viewBox", "0 0 28 28"); s.setAttribute("aria-hidden", "true");
+  const p = document.createElementNS(s.namespaceURI, "path");
+  p.setAttribute("d", plus ? "M5 14h18M14 5v18" : "M5 14h18"); s.append(p); return s;
+}
+/* Accepts "amazon.com/x" and the "Check this out https://..." text that store apps share. */
+function toLink(text) {
+  text = text.trim();
+  if (!text) return "";
+  const found = text.match(/https?:\/\/\S+/i);
+  const tryThis = found ? found[0] : /^[^\s/:]+\.[a-z]{2,}([/?#]\S*)?$/i.test(text) ? "https://" + text : "";
+  try { return new URL(tryThis).href; } catch { return null; }
+}
+function siteName(link) { try { return new URL(link).hostname.replace(/^www\./, ""); } catch { return link; } }
+
+/* ----- passcode: always asked when the link is opened ----- */
+function ask() {
+  intro.textContent = "Type your passcode to see everyone's lists.";
+  const code = el("input", { id: "code", inputMode: "numeric", autocomplete: "off", maxLength: 4 });
+  const hint = el("p", { className: "empty", id: "hint", textContent: "It's your birthday: month, then day. July 4 is 0704." });
+  code.setAttribute("aria-describedby", "hint");
+  const msg = el("p", { className: "bad" }); msg.setAttribute("role", "alert");
+  const go = el("button", { className: "main", textContent: "Open" }); go.style.marginTop = "18px";
+  const form = el("form", { className: "card" }, el("h2", { textContent: "What's your passcode?" }),
+    el("label", { htmlFor: "code", textContent: "4 numbers" }), code, hint, msg, go);
+  let busy = false;
+  async function enter(name) {
+    if (busy) return;
+    const value = code.value.trim();
+    if (!/^\d{4}$/.test(value)) { msg.textContent = "Type all 4 numbers."; return code.focus(); }
+    busy = true; msg.textContent = ""; go.disabled = true; go.textContent = "Opening…";
+    const r = await api({ action: "enter", passcode: value, name });
+    busy = false; go.disabled = false; go.textContent = "Open";
+    if (r.ok) { passcode = value; me = r.me; lists = r.lists; return showAll(); }
+    if (r.code === "who") return main.replaceChildren(el("section", { className: "card" }, el("h2", { textContent: "Who are you?" }),
+      ...r.names.map(n => el("button", { type: "button", className: "quiet", textContent: n, onclick: () => { main.replaceChildren(form); enter(n); } }))));
+    msg.textContent = r.message; if (r.code === "passcode") code.value = ""; code.focus();
+  }
+  form.onsubmit = e => { e.preventDefault(); enter(); };
+  code.oninput = () => { code.value = code.value.replace(/\D/g, ""); if (code.value.length === 4) enter(); };
+  main.replaceChildren(form); code.focus();
+}
+
+/* ----- everyone's lists, yours first ----- */
+function showAll() {
+  intro.textContent = "Hi, " + me + "! You can change your list and look at everyone else's.";
+  const sorted = [...lists].sort((a, b) => (b.name === me) - (a.name === me));
+  main.replaceChildren(...sorted.map(({ name, items }) => {
+    const mine = name === me;
+    const card = el("section", { className: "card" }, el("h2", { textContent: mine ? "My list" : name }));
+    if (!items.length) card.append(el("p", { className: "empty", textContent: "Nothing added yet." }));
+    else card.append(el("ul", {}, ...items.map(i => {
+      const label = i.title || siteName(i.link);
+      return el("li", {}, /^https?:\/\//i.test(i.link)
+        ? el("a", { href: i.link, target: "_blank", rel: "noopener noreferrer", textContent: label }) : label);
+    })));
+    if (mine) card.append(el("button", { type: "button", className: "main", textContent: items.length ? "Change my list" : "Add to my list", onclick: () => edit(items) }));
+    return card;
+  }));
+}
+async function refresh() {
+  const r = await api({ action: "enter", passcode, name: me });
+  if (r.ok && !current) { lists = r.lists; showAll(); }
+}
+
+/* ----- editing one person's list ----- */
+function edit(items) {
+  intro.textContent = "Tap + to add an item. Tap − to remove one.";
+  const work = current = { lookups: new Set(), dirty: false, saving: null, timer: 0 };
+  const box = el("div"), status = el("p", { className: "status" }); status.setAttribute("role", "status");
+  const say = (t, bad) => { status.textContent = t; status.classList.toggle("bad", !!bad); };
+  const undoBox = el("div");
+
+  function addItem(item = { title: "", link: "" }, before = null) {
+    const id = "i" + Math.random().toString(36).slice(2);
+    const title = el("input", { id: id + "t", value: item.title, maxLength: 200, autocomplete: "off" });
+    const link = el("input", { id: id + "l", value: item.link, maxLength: 1500, autocomplete: "off", autocapitalize: "none", spellcheck: false, inputMode: "url" });
+    const warn = el("p", { className: "bad", hidden: true, textContent: "That doesn't look like a link. Copy it again, or leave this blank." });
+    const note = el("p", { className: "empty", hidden: true }); note.setAttribute("role", "status");
+    let looked = toLink(item.link) || "";
+    // Fills in the name from the link, but never replaces what someone typed.
+    function lookUp() {
+      const url = toLink(link.value);
+      if (!url || url === looked || title.value.trim()) return;
+      looked = url; note.hidden = false; note.textContent = "Finding the name…";
+      const job = api({ action: "title", passcode, name: me, link: url }).then(r => {
+        if (toLink(link.value) !== url || title.value.trim()) { note.hidden = true; return; }
+        if (r.ok && r.title) { title.value = r.title; note.hidden = true; changed(); }
+        else note.textContent = "We couldn't find the name. Please type it above.";
+      });
+      work.lookups.add(job); job.finally(() => work.lookups.delete(job));
+    }
+    const minus = el("button", { type: "button", className: "minus" }, icon(false));
+    const number = el("span");
+    const card = el("div", { className: "item" }, el("div", { className: "top" }, number, minus),
+      el("label", { htmlFor: title.id, textContent: "What is it?" }), title, note,
+      el("label", { htmlFor: link.id, textContent: "Link (if you have one)" }), link, warn);
+    card.read = () => ({ title: title.value.trim(), link: toLink(link.value) || "" });
+    card.number = n => { number.textContent = "Item " + n; minus.setAttribute("aria-label", "Remove item " + n); };
+    title.oninput = () => { note.hidden = true; changed(); };
+    link.oninput = () => { if (toLink(link.value) !== null) warn.hidden = true; changed(); if (/https?:\/\/\S+\.\S{4,}/i.test(link.value)) { clearTimeout(link.timer); link.timer = setTimeout(lookUp, 500); } };
+    // Wait a moment, so a message appearing can't move a button while it's being tapped.
+    link.onchange = () => { clearTimeout(link.timer); link.timer = setTimeout(() => { warn.hidden = toLink(link.value) !== null; lookUp(); }, 300); };
+    card.lookUp = lookUp;
+    minus.onclick = () => {
+      const next = card.nextSibling, raw = { title: title.value, link: link.value };
+      card.remove(); renumber();
+      undoBox.replaceChildren();
+      if (raw.title || raw.link) {
+        undoBox.append(el("div", { className: "undo" }, el("span", { textContent: "Item removed." }),
+          el("button", { type: "button", className: "quiet", textContent: "Undo", onclick: () => { addItem(raw, next && next.isConnected ? next : null); undoBox.replaceChildren(); changed(); } })));
+        changed();
+      }
+    };
+    box.insertBefore(card, before); renumber();
+    return title;
+  }
+  function renumber() { [...box.children].forEach((c, i) => c.number(i + 1)); plus.disabled = box.children.length >= MAX_ITEMS; }
+  function changed() { work.dirty = true; say("Saving…"); clearTimeout(work.timer); work.timer = setTimeout(work.save, 900); }
+
+  // One save at a time; anything typed meanwhile goes out in the next one.
+  work.save = leaving => {
+    clearTimeout(work.timer);
+    if (work.saving && !leaving) return work.saving.then(() => work.save());
+    if (!work.dirty) return Promise.resolve(true);
+    work.dirty = false;
+    const items = [...box.children].map(c => c.read()).filter(i => i.title || i.link);
+    say("Saving…");
+    work.saving = api({ action: "save", passcode, name: me, items }, leaving).then(r => {
+      work.saving = null;
+      if (r.ok) { lists.find(l => l.name === me).items = items; if (!work.dirty) say("✓ Saved"); return true; }
+      work.dirty = true; say("Not saved. " + r.message, true); return false;
+    });
+    return work.saving;
+  };
+
+  const plus = el("button", { type: "button", className: "quiet plus", onclick: () => { undoBox.replaceChildren(); addItem().focus(); } }, icon(true), "Add an item");
+  const done = el("button", { type: "button", className: "main", textContent: "Done", onclick: async () => {
+    done.disabled = true;
+    // Give a name that's still being looked up a few seconds to arrive.
+    [...box.children].forEach(c => c.lookUp());
+    if (work.lookups.size) { say("Finding the name…"); await Promise.race([Promise.all(work.lookups), new Promise(r => setTimeout(r, 6000))]); }
+    const ok = await work.save(); done.disabled = false;
+    if (!ok) return;
+    current = null; showAll(); scrollTo(0, 0); refresh();
+  } });
+  main.replaceChildren(el("section", { className: "card" }, el("h2", { textContent: "My list" }), box, undoBox, plus, status, done));
+  items.forEach(i => addItem(i));
+  if (!items.length) addItem();
+  scrollTo(0, 0);
+}
+// Phones can close a page without warning, so save when it goes into the background.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") { if (current) current.save(true); }
+  else if (me && !current) refresh();
+});
+ask();
+</script>
+</body>
+</html>
